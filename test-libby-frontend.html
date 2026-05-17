@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Libby by OverDrive - Sonos HTTP API Test</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8fafc;
+            border-radius: 8px;
+            border-left: 4px solid #4f46e5;
+        }
+        
+        h2 {
+            color: #4f46e5;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #475569;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+        
+        button {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(79, 70, 229, 0.3);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        
+        .test-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .test-button {
+            background: #4f46e5;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.3s;
+        }
+        
+        .test-button:hover {
+            background: #4338ca;
+        }
+        
+        .results {
+            margin-top: 30px;
+            padding: 20px;
+            background: #1e293b;
+            color: #f1f5f9;
+            border-radius: 8px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 14px;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        .status {
+            padding: 10px 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+        
+        .status.success {
+            background: #10b981;
+            color: white;
+        }
+        
+        .status.error {
+            background: #ef4444;
+            color: white;
+        }
+        
+        .status.info {
+            background: #3b82f6;
+            color: white;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .note {
+            background: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+        
+        .note strong {
+            color: #92400e;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Libby by OverDrive</h1>
+            <div class="subtitle">Sonos HTTP API Test Interface</div>
+        </header>
+        
+        <div class="content">
+            <div class="section">
+                <h2>Configuration</h2>
+                <div class="form-group">
+                    <label for="apiUrl">Sonos HTTP API URL</label>
+                    <input type="text" id="apiUrl" value="http://100.80.211.22:5005" placeholder="http://your-sonos-api:5005">
+                </div>
+                <div class="form-group">
+                    <label for="roomName">Room Name</label>
+                    <input type="text" id="roomName" value="Living Room" placeholder="Living Room">
+                </div>
+                <div class="form-group">
+                    <label for="auth">Authentication (username:password)</label>
+                    <input type="text" id="auth" value="sonoslocal:" placeholder="Leave empty if no auth">
+                </div>
+            </div>
+            
+            <div class="section">
+                <h2>Test Libby Implementation</h2>
+                <p>Test the Libby action endpoints. Start with "Check Service" to verify Libby is available.</p>
+                
+                <div class="test-buttons">
+                    <button class="test-button" onclick="testService()">Check Service</button>
+                    <button class="test-button" onclick="testPlayback()">Test Playback</button>
+                    <button class="test-button" onclick="testCustom()">Custom Test</button>
+                    <button class="test-button" onclick="clearResults()">Clear Results</button>
+                </div>
+                
+                <div class="form-group" style="margin-top: 20px;">
+                    <label for="testId">Test Audiobook ID</label>
+                    <input type="text" id="testId" value="TEST123" placeholder="Enter audiobook ID">
+                </div>
+                
+                <div class="note">
+                    <strong>Note:</strong> This tests the Libby action implementation. Actual playback requires:
+                    <ul style="margin-top: 8px; margin-left: 20px;">
+                        <li>Libby configured in your Sonos system</li>
+                        <li>Correct URI patterns (discovered through testing)</li>
+                        <li>Valid audiobook IDs from your Libby loans</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="section">
+                <h2>Test Results</h2>
+                <div id="status" class="status info">Ready to test</div>
+                <div id="results" class="results">No tests run yet.</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentTest = null;
+        
+        function getConfig() {
+            return {
+                apiUrl: document.getElementById('apiUrl').value.trim(),
+                roomName: encodeURIComponent(document.getElementById('roomName').value.trim()),
+                auth: document.getElementById('auth').value.trim(),
+                testId: document.getElementById('testId').value.trim()
+            };
+        }
+        
+        function setStatus(message, type = 'info') {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = message;
+            statusEl.className = `status ${type}`;
+        }
+        
+        function addResult(message) {
+            const resultsEl = document.getElementById('results');
+            const timestamp = new Date().toLocaleTimeString();
+            resultsEl.textContent += `\n[${timestamp}] ${message}`;
+            resultsEl.scrollTop = resultsEl.scrollHeight;
+        }
+        
+        function clearResults() {
+            document.getElementById('results').textContent = '';
+            setStatus('Results cleared', 'info');
+        }
+        
+        async function makeRequest(endpoint, method = 'GET') {
+            const config = getConfig();
+            const url = `${config.apiUrl}/${config.roomName}/${endpoint}`;
+            
+            const headers = {};
+            if (config.auth) {
+                const [username, password] = config.auth.split(':');
+                const auth = btoa(`${username}:${password}`);
+                headers['Authorization'] = `Basic ${auth}`;
+            }
+            
+            try {
+                setStatus(`Testing: ${endpoint}`, 'info');
+                addResult(`Request: ${method} ${url}`);
+                
+                const response = await fetch(url, { method, headers });
+                const text = await response.text();
+                
+                let result;
+                try {
+                    result = JSON.parse(text);
+                } catch {
+                    result = { raw: text };
+                }
+                
+                if (response.ok) {
+                    setStatus(`Success: ${endpoint}`, 'success');
+                    addResult(`Response (${response.status}): ${JSON.stringify(result, null, 2)}`);
+                } else {
+                    setStatus(`Error: ${endpoint} (${response.status})`, 'error');
+                    addResult(`Error (${response.status}): ${JSON.stringify(result, null, 2)}`);
+                }
+                
+                return { success: response.ok, data: result, status: response.status };
+            } catch (error) {
+                setStatus(`Failed: ${error.message}`, 'error');
+                addResult(`Exception: ${error.message}`);
+                return { success: false, error: error.message };
+            }
+        }
+        
+        async function testService() {
+            if (currentTest) return;
+            currentTest = 'service';
+            
+            clearResults();
+            addResult('=== Testing Libby Service Detection ===');
+            
+            // Test 1: Check if Libby service is available
+            const result1 = await makeRequest('libbyinfo');
+            
+            if (result1.success) {
+                addResult('\n✅ Libby service detected!');
+                if (result1.data.serviceId === 305) {
+                    addResult('✅ Correct service ID (305) for "Libby by OverDrive"');
+                }
+            } else {
+                addResult('\n❌ Libby service not detected or action not loaded');
+                addResult('Possible issues:');
+                addResult('1. Sonos HTTP API not running');
+                addResult('2. Libby action not loaded (check server logs)');
+                addResult('3. Authentication required but not configured');
+            }
+            
+            currentTest = null;
+        }
+        
+        async function testPlayback() {
+            if (currentTest) return;
+            currentTest = 'playback';
+            
+            clearResults();
+            addResult('=== Testing Libby Playback ===');
+            
+            const config = getConfig();
+            const testId = config.testId || 'TEST123';
+            
+            // Test 1: Simple playlibby endpoint
+            addResult(`\nTest 1: Simple playback with ID: ${testId}`);
+            const result1 = await makeRequest(`playlibby/${testId}`);
+            
+            // Test 2: Full libby endpoint
+            addResult(`\nTest 2: Full libby action with overdrive:audiobook:${testId}`);
+            const result2 = await makeRequest(`libby/now/overdrive%3Aaudiobook%3A${testId}`);
+            
+            addResult('\n=== Analysis ===');
+            if (result1.success || result2.success) {
+                addResult('✅ Playback command accepted by Sonos');
+                addResult('Note: Actual playback depends on correct URI patterns');
+            } else {
+                addResult('❌ Playback failed');
+                addResult('Next steps:');
+                addResult('1. Check error messages above');
+                addResult('2. Try different URI patterns');
+                addResult('3. Verify Libby is configured in Sonos');
+                addResult('4. Test with actual Libby audiobook IDs');
+            }
+            
+            currentTest = null;
+        }
+        
+        async function testCustom() {
+            const config = getConfig();
+            const endpoint = prompt('Enter endpoint to test (e.g., "libby/queue/overdrive:audiobook:123"):', `libby/now/overdrive%3Aaudiobook%3A${config.testId}`);
+            
+            if (endpoint) {
+                if (currentTest) return;
+                currentTest = 'custom';
+                
+                clearResults();
+                addResult(`=== Testing Custom Endpoint: ${endpoint} ===`);
+                
+                await makeRequest(endpoint);
+                
+                currentTest = null;
+            }
+        }
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            addResult('Libby Test Frontend loaded.');
+            addResult('Configure your Sonos HTTP API URL and room name above.');
+            addResult('Click "Check Service" to start testing.');
+        });
+    </script>
+</body>
+</html>
